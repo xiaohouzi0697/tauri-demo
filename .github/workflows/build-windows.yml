@@ -1,0 +1,49 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows MSI and EXE
+        run: npm run tauri build
+
+      - name: Upload Windows MSI
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-msi
+          path: src-tauri/target/release/bundle/msi/**/*
+          if-no-files-found: error
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-nsis
+          path: src-tauri/target/release/bundle/nsis/**/*
+          if-no-files-found: error
